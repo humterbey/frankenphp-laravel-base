@@ -1,0 +1,68 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    paths: [Dockerfile, Dockerfile.browser, .github/workflows/build.yml]
+  schedule:
+    # Weekly rebuild picks up PHP / FrankenPHP / Debian patches of the upstream image.
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+  VARIANT: php8.5
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Date tag
+        id: date
+        run: echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          pull: true
+          push: true
+          # No provenance attestation: it turns the tag into an image index, which older
+          # `docker build` setups (classic builder) handle poorly as a FROM.
+          provenance: false
+          tags: |
+            ${{ env.IMAGE }}:${{ env.VARIANT }}
+            ${{ env.IMAGE }}:${{ env.VARIANT }}-${{ steps.date.outputs.date }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # "browser" variant, built on the dated tag pushed above so both always match.
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.browser
+          platforms: linux/amd64
+          pull: true
+          push: true
+          provenance: false
+          build-args: |
+            BASE_IMAGE=${{ env.IMAGE }}:${{ env.VARIANT }}-${{ steps.date.outputs.date }}
+          tags: |
+            ${{ env.IMAGE }}:${{ env.VARIANT }}-browser
+            ${{ env.IMAGE }}:${{ env.VARIANT }}-browser-${{ steps.date.outputs.date }}
+          cache-from: type=gha,scope=browser
+          cache-to: type=gha,scope=browser,mode=max
