@@ -1,15 +1,15 @@
-# FrankenPHP + PHP 8.5 (Debian bookworm) with the PHP extensions a Laravel project usually needs,
+# FrankenPHP + PHP 8.5 (Debian trixie) with the PHP extensions a Laravel project usually needs,
 # already compiled. Compiling ext-mongodb alone takes several minutes; projects that start FROM this
 # image skip that on every deploy.
 #
 # Contents: mongodb, redis, igbinary (PECL, pinned) and exif, pdo_mysql, pcntl, gmp, bcmath, zip,
 # intl, sockets (bundled), plus Composer 2 with git / unzip. Nothing project specific: no ini
 # settings, no supervisor, no application code. opcache is part of PHP 8.5 itself.
-ARG FRANKENPHP_TAG=1-php8.5-bookworm
+ARG FRANKENPHP_TAG=1-php8.5-trixie
 FROM dunglas/frankenphp:${FRANKENPHP_TAG}
 
-# Pinned extension versions (first releases that support PHP 8.5).
-ARG MONGODB_VERSION=2.5.7
+# Pinned extension versions: the latest stable releases on PECL (igbinary has no final 3.2.17 yet).
+ARG MONGODB_VERSION=2.5.10
 ARG REDIS_VERSION=6.3.0
 ARG IGBINARY_VERSION=3.2.17RC1
 
